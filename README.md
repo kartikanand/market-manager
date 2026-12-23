@@ -2,6 +2,8 @@
 
 A browser-based inventory and point-of-sale tool for a craft market stall. Data lives in your browser's `localStorage`, so there is no backend.
 
+**Live site: https://kartikanand.github.io/market-manager/**
+
 ## Features
 
 - **Inventory:** add products with a price and starting stock, edit or delete them, and create combo items from existing products
