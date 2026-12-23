@@ -10,18 +10,15 @@ let currentDeleteId = null;
 let importedData = null;
 let lastSaleData = null;
 
-// Tax rate (10.2% - prices are inclusive)
-const TAX_RATE = 0.102;
-
-// Calculate pre-tax price from tax-inclusive price
-function getPreTaxPrice(inclusivePrice) {
-    return inclusivePrice / (1 + TAX_RATE);
-}
-
-// Calculate tax amount
-function getTaxAmount(inclusivePrice) {
-    return inclusivePrice - getPreTaxPrice(inclusivePrice);
-}
+// Used for anything not saved in Settings
+const DEFAULT_SETTINGS = {
+    marketName: 'Holiday Market Manager',
+    businessName: 'Arunima G Studio',
+    taxRate: DEFAULT_TAX_RATE,
+    emailjsPublicKey: '',
+    emailjsServiceId: '',
+    emailjsTemplateId: ''
+};
 
 // Modal functions
 function openModal(modalId) {
@@ -961,7 +958,8 @@ function completeSale() {
             originalPrice: item.originalPrice,
             isCombo: item.isCombo,
             comboItems: item.comboItems,
-            quantity: qty
+            quantity: qty,
+            taxRate: window.APP_CONFIG.taxRate
         };
         
         sales.push(saleRecord);
@@ -990,8 +988,6 @@ function renderSales() {
     const tbody = document.getElementById('sales-tbody');
     tbody.innerHTML = '';
     
-    let totalRevenue = 0;
-    
     if (sales.length === 0) {
         // Show empty state
         tbody.innerHTML = `
@@ -1015,7 +1011,6 @@ function renderSales() {
     sortedSales.forEach(sale => {
         const qty = sale.quantity || 1;
         const totalItemPrice = sale.price * qty;
-        totalRevenue += totalItemPrice;
         
         const tr = document.createElement('tr');
         
@@ -1030,8 +1025,8 @@ function renderSales() {
         }
         
         // Calculate pre-tax price
-        const preTaxPrice = getPreTaxPrice(totalItemPrice);
-        const taxAmount = getTaxAmount(totalItemPrice);
+        const preTaxPrice = getPreTaxPrice(totalItemPrice, getSaleTaxRate(sale));
+        const taxAmount = getTaxAmount(totalItemPrice, getSaleTaxRate(sale));
         
         tr.innerHTML = `
             <td>${dateStr}</td>
@@ -1052,8 +1047,7 @@ function renderSales() {
         tbody.appendChild(tr);
     });
     
-    const totalPreTax = getPreTaxPrice(totalRevenue);
-    const totalTax = getTaxAmount(totalRevenue);
+    const { total: totalRevenue, preTax: totalPreTax, tax: totalTax } = getSalesTotals(sales);
     
     document.getElementById('total-revenue').innerHTML = `
         $${totalRevenue.toFixed(2)}<br>
@@ -1205,11 +1199,9 @@ function showInvoice() {
     const itemsContainer = document.getElementById('invoice-items');
     itemsContainer.innerHTML = '';
     
-    let total = 0;
     lastSaleData.items.forEach(item => {
         const qty = item.quantity || 1;
         const itemTotal = item.price * qty;
-        total += itemTotal;
         
         const itemDiv = document.createElement('div');
         itemDiv.className = 'invoice-item';
@@ -1233,9 +1225,12 @@ function showInvoice() {
     });
     
     // Calculate totals
-    const preTaxTotal = getPreTaxPrice(total);
-    const taxTotal = getTaxAmount(total);
+    const { total, preTax: preTaxTotal, tax: taxTotal } = getSalesTotals(lastSaleData.items);
+    const taxPercent = formatTaxPercent(getSaleTaxRate(lastSaleData.items[0]));
     
+    document.getElementById('invoice-business').textContent = window.APP_CONFIG.businessName;
+    document.getElementById('invoice-tax-label').textContent = `Tax (${taxPercent}%):`;
+    document.getElementById('invoice-tax-note').textContent = `All prices shown include ${taxPercent}% tax`;
     document.getElementById('invoice-subtotal').textContent = `$${preTaxTotal.toFixed(2)}`;
     document.getElementById('invoice-tax').textContent = `$${taxTotal.toFixed(2)}`;
     document.getElementById('invoice-total').textContent = `$${total.toFixed(2)}`;
@@ -1258,13 +1253,8 @@ function emailInvoice() {
     }
     
     // Calculate totals
-    let total = 0;
-    lastSaleData.items.forEach(item => {
-        const qty = item.quantity || 1;
-        total += item.price * qty;
-    });
-    const preTaxTotal = getPreTaxPrice(total);
-    const taxTotal = getTaxAmount(total);
+    const { total, preTax: preTaxTotal, tax: taxTotal } = getSalesTotals(lastSaleData.items);
+    const taxPercent = formatTaxPercent(getSaleTaxRate(lastSaleData.items[0]));
     
     // Create email content
     let itemsList = '';
@@ -1275,17 +1265,17 @@ function emailInvoice() {
     });
     
     const emailContent = `
-Arunima G Studio Invoice
+${window.APP_CONFIG.businessName} Invoice
 Date: ${new Date(lastSaleData.timestamp).toLocaleString()}
 
 Items:
 ${itemsList}
 
 Subtotal (Pre-Tax): $${preTaxTotal.toFixed(2)}
-Tax (10.2%): $${taxTotal.toFixed(2)}
+Tax (${taxPercent}%): $${taxTotal.toFixed(2)}
 Total: $${total.toFixed(2)}
 
-All prices include 10.2% sales tax.
+All prices include ${taxPercent}% sales tax.
 
 Thank you for your purchase!
     `;
@@ -1318,15 +1308,8 @@ Thank you for your purchase!
 // Settings Management
 function loadSettings() {
     const savedSettings = localStorage.getItem('craftMarketSettings');
-    if (savedSettings) {
-        window.APP_CONFIG = JSON.parse(savedSettings);
-    } else {
-        window.APP_CONFIG = {
-            emailjsPublicKey: '',
-            emailjsServiceId: '',
-            emailjsTemplateId: ''
-        };
-    }
+    window.APP_CONFIG = { ...DEFAULT_SETTINGS, ...(savedSettings ? JSON.parse(savedSettings) : {}) };
+    applySettings();
 
     // Initialize EmailJS if key exists
     if (window.APP_CONFIG.emailjsPublicKey) {
@@ -1338,8 +1321,16 @@ function loadSettings() {
     }
 }
 
+function applySettings() {
+    document.getElementById('market-name').textContent = window.APP_CONFIG.marketName;
+    document.title = window.APP_CONFIG.marketName;
+}
+
 function openSettingsModal() {
     if (window.APP_CONFIG) {
+        document.getElementById('setting-market-name').value = window.APP_CONFIG.marketName;
+        document.getElementById('setting-business-name').value = window.APP_CONFIG.businessName;
+        document.getElementById('setting-tax-rate').value = formatTaxPercent(window.APP_CONFIG.taxRate);
         document.getElementById('setting-public-key').value = window.APP_CONFIG.emailjsPublicKey || '';
         document.getElementById('setting-service-id').value = window.APP_CONFIG.emailjsServiceId || '';
         document.getElementById('setting-template-id').value = window.APP_CONFIG.emailjsTemplateId || '';
@@ -1352,7 +1343,17 @@ function saveSettings() {
     const sid = document.getElementById('setting-service-id').value.trim();
     const tid = document.getElementById('setting-template-id').value.trim();
     
+    const taxRate = parseTaxPercent(document.getElementById('setting-tax-rate').value);
+    
+    if (taxRate === null) {
+        alert('Please enter a tax rate from 0 to 100');
+        return;
+    }
+    
     const settings = {
+        marketName: document.getElementById('setting-market-name').value.trim() || DEFAULT_SETTINGS.marketName,
+        businessName: document.getElementById('setting-business-name').value.trim() || DEFAULT_SETTINGS.businessName,
+        taxRate: taxRate,
         emailjsPublicKey: pk,
         emailjsServiceId: sid,
         emailjsTemplateId: tid
@@ -1360,6 +1361,7 @@ function saveSettings() {
     
     localStorage.setItem('craftMarketSettings', JSON.stringify(settings));
     window.APP_CONFIG = settings;
+    applySettings();
     
     if (pk) {
         emailjs.init(pk);

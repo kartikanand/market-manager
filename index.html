@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Craft Market Manager</title>
+    <title>Holiday Market Manager</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
@@ -12,7 +12,7 @@
 <body>
     <div class="app-container">
         <div class="app-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
-            <h1 style="font-size: 42px; margin: 0;">Holiday Market Manager</h1>
+            <h1 id="market-name" style="font-size: 42px; margin: 0;">Holiday Market Manager</h1>
             <button class="btn btn-primary" onclick="openSettingsModal()" style="width: auto; padding: 10px 20px;">Settings</button>
         </div>
         
@@ -217,6 +217,7 @@
         <div class="modal">
             <div class="invoice-header">
                 <h2>Invoice</h2>
+                <div id="invoice-business"></div>
                 <div class="invoice-date" id="invoice-date"></div>
             </div>
             
@@ -228,7 +229,7 @@
                     <span id="invoice-subtotal">$0.00</span>
                 </div>
                 <div class="invoice-row">
-                    <span>Tax (10.2%):</span>
+                    <span id="invoice-tax-label">Tax:</span>
                     <span id="invoice-tax">$0.00</span>
                 </div>
                 <div class="invoice-row total">
@@ -237,9 +238,7 @@
                 </div>
             </div>
 
-            <div class="tax-note">
-                All prices shown include 10.2% tax
-            </div>
+            <div class="tax-note" id="invoice-tax-note"></div>
 
             <div class="email-input">
                 <label style="font-weight: 700; margin-bottom: 8px; display: block;">Email Invoice To:</label>
@@ -257,6 +256,24 @@
     <div id="settings-modal" class="modal-overlay">
         <div class="modal">
             <h2>App Settings</h2>
+            
+            <div class="settings-section" style="margin-bottom: 30px;">
+                <h3 style="font-size: 18px; margin-bottom: 15px; color: var(--text-medium);">Your Stall</h3>
+                
+                <div class="form-group">
+                    <label for="setting-market-name">Page Title</label>
+                    <input type="text" id="setting-market-name">
+                </div>
+                <div class="form-group">
+                    <label for="setting-business-name">Business Name (shown on invoices)</label>
+                    <input type="text" id="setting-business-name">
+                </div>
+                <div class="form-group">
+                    <label for="setting-tax-rate">Tax Rate (%)</label>
+                    <input type="text" inputmode="decimal" id="setting-tax-rate">
+                    <p style="font-size: 14px; color: var(--text-medium); margin-top: 8px;">Included in your prices. A new rate applies to new sales only.</p>
+                </div>
+            </div>
             
             <div class="settings-section" style="margin-bottom: 30px;">
                 <h3 style="font-size: 18px; margin-bottom: 15px; color: var(--text-medium);">Data Management</h3>
@@ -350,6 +367,7 @@
         </div>
     </div>
 
+    <script src="tax.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

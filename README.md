@@ -9,7 +9,8 @@ A browser-based inventory and point-of-sale tool for a craft market stall. Data 
 - **Inventory:** add products with a price and starting stock, edit or delete them, and create combo items from existing products
 - **Sell:** build a cart, quick-add new items, and create combo sales
 - **Sales:** total revenue and sales history
-- **Tax:** prices are tax-inclusive; the 10.2% rate is set by `TAX_RATE` in `script.js`
+- **Tax:** prices are tax-inclusive. Set the rate in **Settings**; each sale keeps the rate it was made at
+- **Your stall:** change the page title and the business name on invoices in **Settings**
 - **Invoices:** generate an invoice and email it to a customer through [EmailJS](https://www.emailjs.com/)
 - **Backup:** export and import inventory (JSON) and export sales
 
@@ -22,6 +23,12 @@ python3 -m http.server
 ```
 
 To email invoices, open **Settings** and enter your EmailJS keys.
+
+## Test
+
+```sh
+node --test
+```
 
 ## Built with
 
